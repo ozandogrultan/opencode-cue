@@ -24,6 +24,10 @@ option does.
 ┃  /suggest debug [on|off]
 ```
 
+<p align="center">
+  <img src="assets/demo.gif" alt="cue: argument hints and option descriptions for slash commands, completed with Tab" width="800">
+</p>
+
 **Install:** add `"opencode-cue"` to `plugins` in `~/.config/opencode/cli.json`
 and restart OpenCode ([details](#install)).
 
