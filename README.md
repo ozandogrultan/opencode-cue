@@ -18,10 +18,10 @@ command and a space to see what it takes, pick from a list, and read what each
 option does.
 
 ```text
-┃ on   Set debug mode explicitly
-┃ off  Set debug mode explicitly
+┃ fast  Check changed files only
+┃ full  Check everything
 ┃
-┃  /suggest debug [on|off]
+┃  /check [fast|full] [path]
 ```
 
 <p align="center">
@@ -75,8 +75,8 @@ each option in the body:
 argument-hint: "[fast|full] [path]"
 ---
 
-- \`fast\` — Check changed files only.
-- \`full\` — Check everything.
+- `fast` — Check changed files only.
+- `full` — Check everything.
 ```
 
 In brackets, `a|b` is a choice and a single word is free text.
@@ -85,7 +85,7 @@ In brackets, `a|b` is a choice and a single word is free text.
 in backticks, followed by `—`, ` - ` or `:` and a sentence:
 
 ```markdown
-- \`/name debug on\` — Turn debug mode on.
+- `/name debug on` — Turn debug mode on.
 ```
 
 **`slashOptions`:** an optional extra field on a keymap command, keyed by the
