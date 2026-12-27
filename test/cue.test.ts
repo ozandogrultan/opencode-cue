@@ -143,7 +143,7 @@ describe("hints", () => {
     await put(join(root, "global/local/README.md"), "local readme")
     await put(join(root, "cache/npm/pkg@1.0.0/1/node_modules/pkg/README.md"), "old readme")
     await put(join(root, "cache/npm/pkg@1.0.0/2/node_modules/pkg/README.md"), "new readme")
-    const sources = await readSources(join(root, "project"), { global: join(root, "global"), cache: join(root, "cache") })
+    const sources = await readSources(join(root, "project"), { global: join(root, "global"), cache: join(root, "cache"), home: join(root, "home") })
     expect(sources.hints).toEqual(new Map([["a", "[project]"], ["b", "[b]"], ["team/c", "[c]"]]))
     expect(sources.bodies.get("a")).toEqual([file("[project]"), file("[global]"), file("[skill]")])
     expect(sources.readmes).toEqual(["new readme", "local readme"])
@@ -152,7 +152,7 @@ describe("hints", () => {
   test("follows symlinked skills, appends the jsonc overlay, and tolerates a bare machine", async () => {
     const root = await mkdtemp(join(tmpdir(), "slash-hints-"))
     cleanups.push(() => rm(root, { recursive: true }))
-    const roots = { global: join(root, "global"), cache: join(root, "cache") }
+    const roots = { global: join(root, "global"), cache: join(root, "cache"), home: join(root, "home") }
     expect(await readSources(join(root, "project"), roots)).toEqual({ hints: new Map(), bodies: new Map(), readmes: [] })
     await put(join(root, "elsewhere/SKILL.md"), "linked")
     await mkdir(join(root, "global/skills"), { recursive: true })
@@ -164,6 +164,73 @@ describe("hints", () => {
     const sources = await readSources(join(root, "project"), roots)
     expect(sources.bodies).toEqual(new Map([["linked", ["linked"]]]))
     expect(sources.readmes).toEqual(["a", "b"])
+  })
+})
+
+describe("skill folders", () => {
+  const file = (hint: string) => `---\nargument-hint: "${hint}"\n---\n`
+
+  async function sandbox() {
+    const root = await mkdtemp(join(tmpdir(), "slash-hints-"))
+    cleanups.push(() => rm(root, { recursive: true }))
+    const home = join(root, "home")
+    const roots = { global: join(home, ".config/opencode"), cache: join(root, "cache"), home }
+    const skill = (folder: string, name: string, hint = folder) => put(join(root, folder, name, "SKILL.md"), file(`[${hint}]`))
+    return { root, roots, skill, sub: join(home, "repo/sub") }
+  }
+
+  test("ranks .claude, .agents and OpenCode folders, nearest directory last", async () => {
+    const { roots, skill, sub } = await sandbox()
+    const order = [
+      "home/.claude/skills", "home/repo/.claude/skills", "home/repo/sub/.claude/skills",
+      "home/.agents/skills", "home/repo/.agents/skills", "home/repo/sub/.agents/skills",
+      "home/.config/opencode/skills", "home/repo/.opencode/skills", "home/repo/sub/.opencode/skills",
+    ]
+    // Skill `s<n>` is in the first n + 1 folders, so the last of those must win.
+    for (const [index, folder] of order.entries()) {
+      for (let count = index; count < order.length; count++) await skill(folder, `s${count}`)
+    }
+    const { hints } = await readSources(sub, roots)
+    expect(order.map((_, index) => hints.get(`s${index}`))).toEqual(order.map((folder) => `[${folder}]`))
+  })
+
+  test("names nested, linked and single-file skills, and skips what OpenCode skips", async () => {
+    const { root, roots, skill, sub } = await sandbox()
+    const folder = join(root, "home/.agents/skills")
+    await skill("home/.agents/skills/group", "nested", "nested")
+    await skill("home/.agents/skills/.hidden", "dot", "dot")
+    await skill("home/.agents/skills/node_modules", "dependency", "dependency")
+    await skill("home/.agents/skills/outer", "inner", "inner")
+    await put(join(folder, "outer/SKILL.md"), file("[outer]"))
+    await put(join(folder, "single.md"), file("[single]"))
+    await put(join(folder, "group/notes.md"), file("[notes]"))
+    await put(join(root, "elsewhere/SKILL.md"), file("[linked]"))
+    await symlink(join(root, "elsewhere"), join(folder, "linked"))
+    const { hints } = await readSources(sub, roots)
+    expect(hints).toEqual(new Map([["nested", "[nested]"], ["outer", "[outer]"], ["single", "[single]"], ["linked", "[linked]"]]))
+  })
+
+  test("lets commands and higher skills replace a hint, even without one of their own", async () => {
+    const { root, roots, skill, sub } = await sandbox()
+    await skill("home/.claude/skills", "a")
+    await skill("home/.claude/skills", "b")
+    await put(join(root, "home/.agents/skills/a/SKILL.md"), "no hint")
+    await put(join(roots.global, "commands/b.md"), "no hint")
+    const sources = await readSources(sub, roots)
+    expect(sources.hints).toEqual(new Map())
+    expect(sources.bodies.get("a")).toEqual(["no hint"])
+  })
+
+  test("honours the switches that turn folders off", async () => {
+    const { roots, skill, sub } = await sandbox()
+    await skill("home/.claude/skills", "claude")
+    await skill("home/.agents/skills", "agents")
+    await skill("home/repo/.claude/skills", "project-claude")
+    await skill("home/repo/.agents/skills", "project-agents")
+    const names = async (switches: { claude?: boolean; project?: boolean }) =>
+      [...(await readSources(sub, { ...roots, ...switches })).hints.keys()].sort()
+    expect(await names({ claude: false })).toEqual(["agents", "project-agents"])
+    expect(await names({ project: false })).toEqual(["agents", "claude"])
   })
 })
 

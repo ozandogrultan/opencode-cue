@@ -55,7 +55,7 @@ The first source that applies wins:
 
 1. The [`hints`](#options) option.
 2. Built-in defaults for `/automation`, `/btw` and `/rename`.
-3. `argument-hint` frontmatter in a command or skill file; project files win over global ones, commands over skills.
+3. `argument-hint` frontmatter in a command or skill file; project files win over global ones, commands over [skills](#skill-folders).
 4. A bracketed choice such as `[commit|branch|pr]` in the command's description.
 5. For plugin commands that take arguments, the `/name option` forms in configured plugins' READMEs.
 
@@ -64,6 +64,24 @@ Option descriptions come from, in order:
 1. The plugin command's `slashOptions` field.
 2. For Markdown commands and skills, list items and table rows in their own file.
 3. List items and table rows in configured plugins' READMEs.
+
+### Skill folders
+
+cue reads the folders OpenCode loads skills from. When two skills share a name,
+the later row wins, and within a row the directory nearest to yours wins:
+
+| Global | In the project and its parent directories |
+| --- | --- |
+| `~/.claude/skills` | `.claude/skills` |
+| `~/.agents/skills` | `.agents/skills` |
+| `~/.config/opencode/{skill,skills}` | `.opencode/{skill,skills}` |
+
+`OPENCODE_DISABLE_CLAUDE_CODE`, `OPENCODE_DISABLE_CLAUDE_CODE_SKILLS` and
+`OPENCODE_DISABLE_PROJECT_CONFIG` apply as they do in OpenCode. Extra paths and
+URLs in the `skills` config key are not read.
+
+OpenCode does not list skills as slash commands, so a skill's hint appears when
+you type `/name` and a space yourself.
 
 ## For command and plugin authors
 
