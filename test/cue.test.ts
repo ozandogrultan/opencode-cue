@@ -7,7 +7,7 @@ import { dirname, join } from "node:path"
 import { hintFromDocs, lookup, parseDocs } from "../src/docs"
 import { readSources } from "../src/files"
 import { complete, hintFromDescription, hintFromFrontmatter, parseDraft, parseHint } from "../src/hint"
-import { resolveHints } from "../src/hints"
+import { fallbackHint, resolveHints } from "../src/hints"
 import { composerBox, HintOverlay } from "../src/overlay"
 
 const cleanups: (() => unknown)[] = []
@@ -48,11 +48,17 @@ const README = `
 `
 
 describe("hints option", () => {
-  test("merges over the defaults, hides on an empty string and ignores junk", () => {
-    expect(resolveHints({})).toEqual(new Map([["automation", "[create|list|update|pause|resume|delete]"], ["btw", "[question]"], ["rename", "[title]"]]))
+  test("trims, strips the slash, hides on an empty string and ignores junk", () => {
+    expect(resolveHints({})).toEqual(new Map())
     expect(resolveHints({ hints: { "/review": " [a|b] ", rename: "", bad: 3, nil: null } }))
-      .toEqual(new Map([["automation", "[create|list|update|pause|resume|delete]"], ["btw", "[question]"], ["rename", ""], ["review", "[a|b]"]]))
-    for (const hints of ["x", ["a"], null, 1]) expect(resolveHints({ hints }).size).toBe(3)
+      .toEqual(new Map([["rename", ""], ["review", "[a|b]"]]))
+    for (const hints of ["x", ["a"], null, 1]) expect(resolveHints({ hints }).size).toBe(0)
+  })
+
+  test("falls back only for host commands that are registered", () => {
+    expect(fallbackHint("rename", true)).toBe("[title]")
+    expect(fallbackHint("rename", false)).toBeUndefined()
+    expect(fallbackHint("constructor", true)).toBeUndefined()
   })
 })
 

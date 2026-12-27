@@ -4,7 +4,7 @@ import { createEffect, createSignal, onCleanup } from "solid-js"
 import { hintFromDocs, lookup, parseDocs, type Entry } from "./docs"
 import { readSources, type Sources } from "./files"
 import { hintFromDescription, parseHint, type Item } from "./hint"
-import { resolveHints } from "./hints"
+import { fallbackHint, resolveHints } from "./hints"
 import { findEditor, HintOverlay } from "./overlay"
 
 const REFRESH_MS = 5000
@@ -19,7 +19,7 @@ export default Plugin.define({
     const parsed = new Map<string, Item[]>()
     let overlay: HintOverlay | undefined
     let disposed = false
-    let files = { directory: "", read: 0, sources: { hints: new Map(), bodies: new Map(), readmes: [] } as Sources }
+    let files = { directory: "", read: 0, loading: false, sources: { hints: new Map(), bodies: new Map(), readmes: [] } as Sources }
     const documented = new WeakMap<Sources, Map<string, { own: Entry[]; plugins: Entry[]; hint: Item[] | undefined }>>()
 
     const composer = () => {
@@ -35,13 +35,15 @@ export default Plugin.define({
 
     const sources = () => {
       const { directory } = location()
-      if (files.directory !== directory || Date.now() - files.read > REFRESH_MS) {
-        const next = { directory, read: Date.now(), sources: files.directory === directory ? files.sources : { hints: new Map(), bodies: new Map(), readmes: [] } }
+      if (files.directory !== directory || (!files.loading && Date.now() - files.read > REFRESH_MS)) {
+        const next = { directory, read: Date.now(), loading: true, sources: files.directory === directory ? files.sources : { hints: new Map(), bodies: new Map(), readmes: [] } }
         files = next
         void readSources(directory).then((loaded) => {
           next.sources = loaded
           if (!disposed) ctx.renderer.requestRender()
-        }).catch(() => {})
+        }).catch(() => {}).finally(() => {
+          next.loading = false
+        })
       }
       return files.sources
     }
@@ -67,12 +69,16 @@ export default Plugin.define({
       const canonical = command?.slash?.name ?? name
       const override = configured.get(name) ?? configured.get(canonical)
       if (override === "") return
-      const source = override
+      const server = command ? undefined : ctx.data.location.command.list(location())?.find((item) => item.name === name)
+      const described = override
         ?? sources().hints.get(name)
         ?? (command
           ? command.slash?.arguments && hintFromDescription(command.description)
-          : hintFromDescription(ctx.data.location.command.list(location())?.find((item) => item.name === name)?.description))
-      if (!source) return command?.slash?.arguments ? docs(canonical).hint : undefined
+          : hintFromDescription(server?.description))
+      const documented = !described && command?.slash?.arguments ? docs(canonical).hint : undefined
+      if (documented) return documented
+      const source = described || fallbackHint(canonical, !!(command?.slash?.arguments || server))
+      if (!source) return
       if (!parsed.has(source)) parsed.set(source, parseHint(source))
       return parsed.get(source)
     }
