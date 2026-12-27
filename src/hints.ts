@@ -1,5 +1,9 @@
-/** Host commands whose free-text argument nothing describes. */
-const DEFAULTS = { btw: "[question]", rename: "[title]" }
+/** Host commands whose argument nothing describes. */
+const DEFAULTS = {
+  automation: "[create|list|update|pause|resume|delete]",
+  btw: "[question]",
+  rename: "[title]",
+}
 
 /** The defaults merged with the `hints` option. These win over every other source; "" hides a hint. */
 export function resolveHints(options: Readonly<Record<string, unknown>>): Map<string, string> {
