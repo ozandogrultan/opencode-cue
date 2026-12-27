@@ -54,7 +54,7 @@ and restart OpenCode ([details](#install)).
 The first source that applies wins:
 
 1. The [`hints`](#options) option.
-2. Built-in defaults for `/btw` and `/rename`.
+2. Built-in defaults for `/automation`, `/btw` and `/rename`.
 3. `argument-hint` frontmatter in a command or skill file; project files win over global ones, commands over skills.
 4. A bracketed choice such as `[commit|branch|pr]` in the command's description.
 5. For plugin commands that take arguments, the `/name option` forms in configured plugins' READMEs.

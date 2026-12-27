@@ -49,10 +49,10 @@ const README = `
 
 describe("hints option", () => {
   test("merges over the defaults, hides on an empty string and ignores junk", () => {
-    expect(resolveHints({})).toEqual(new Map([["btw", "[question]"], ["rename", "[title]"]]))
+    expect(resolveHints({})).toEqual(new Map([["automation", "[create|list|update|pause|resume|delete]"], ["btw", "[question]"], ["rename", "[title]"]]))
     expect(resolveHints({ hints: { "/review": " [a|b] ", rename: "", bad: 3, nil: null } }))
-      .toEqual(new Map([["btw", "[question]"], ["rename", ""], ["review", "[a|b]"]]))
-    for (const hints of ["x", ["a"], null, 1]) expect(resolveHints({ hints }).size).toBe(2)
+      .toEqual(new Map([["automation", "[create|list|update|pause|resume|delete]"], ["btw", "[question]"], ["rename", ""], ["review", "[a|b]"]]))
+    for (const hints of ["x", ["a"], null, 1]) expect(resolveHints({ hints }).size).toBe(3)
   })
 })
 
