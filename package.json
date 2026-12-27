@@ -1,6 +1,6 @@
 {
   "name": "opencode-cue",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Argument hints and descriptions for OpenCode slash commands, as you type.",
   "type": "module",
   "license": "MIT",
