@@ -4,7 +4,7 @@ import { createEffect, createSignal, onCleanup } from "solid-js"
 import { hintFromDocs, lookup, parseDocs, type Entry } from "./docs"
 import { readSources, type Sources } from "./files"
 import { hintFromDescription, parseHint, type Item } from "./hint"
-import { fallbackHint, resolveHints } from "./hints"
+import { resolveHints } from "./hints"
 import { findEditor, HintOverlay } from "./overlay"
 
 const REFRESH_MS = 5000
@@ -69,16 +69,12 @@ export default Plugin.define({
       const canonical = command?.slash?.name ?? name
       const override = configured.get(name) ?? configured.get(canonical)
       if (override === "") return
-      const server = command ? undefined : ctx.data.location.command.list(location())?.find((item) => item.name === name)
-      const described = override
+      const source = override
         ?? sources().hints.get(name)
         ?? (command
           ? command.slash?.arguments && hintFromDescription(command.description)
-          : hintFromDescription(server?.description))
-      const documented = !described && command?.slash?.arguments ? docs(canonical).hint : undefined
-      if (documented) return documented
-      const source = described || fallbackHint(canonical, !!(command?.slash?.arguments || server))
-      if (!source) return
+          : hintFromDescription(ctx.data.location.command.list(location())?.find((item) => item.name === name)?.description))
+      if (!source) return command?.slash?.arguments ? docs(canonical).hint : undefined
       if (!parsed.has(source)) parsed.set(source, parseHint(source))
       return parsed.get(source)
     }

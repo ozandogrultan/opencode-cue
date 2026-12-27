@@ -57,7 +57,6 @@ The first source that applies wins:
 2. `argument-hint` frontmatter in a command or skill file; project files win over global ones, commands over skills.
 3. A bracketed choice such as `[commit|branch|pr]` in the command's description.
 4. For plugin commands that take arguments, the `/name option` forms in configured plugins' READMEs.
-5. Built-in fallbacks for OpenCode's `/automation`, `/btw` and `/rename`, when those commands are available.
 
 Option descriptions come from, in order:
 
@@ -153,7 +152,10 @@ Restart OpenCode to load it. `install.sh` copies the plugin into
       "options": {
         "hints": {
           "deploy": "[staging|production] [tag]",
-          "rename": ""
+          "automation": "[create|list|update|pause|resume|delete]",
+          "btw": "[question]",
+          "rename": "[title]",
+          "review": ""
         }
       }
     }
@@ -165,7 +167,9 @@ Restart OpenCode to load it. `install.sh` copies the plugin into
 
 - OpenCode has no official API for argument suggestions, so cue draws over the
   prompt. A host update may break it.
-- Some built-in commands, such as `/review`, show option names only.
+- Built-in commands show only what OpenCode describes: `/review` lists option
+  names without descriptions, and `/automation`, `/btw` and `/rename` have no
+  hint unless you set one in [`hints`](#options).
 - Hints apply to a single-line draft with the cursor at its end.
 
 ## Development
