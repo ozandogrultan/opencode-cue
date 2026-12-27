@@ -48,11 +48,11 @@ const README = `
 `
 
 describe("hints option", () => {
-  test("merges over the defaults, hides on an empty string and ignores junk", () => {
-    expect(resolveHints({})).toEqual(new Map([["automation", "[create|list|update|pause|resume|delete]"], ["btw", "[question]"], ["rename", "[title]"]]))
+  test("trims, strips the slash, hides on an empty string and ignores junk", () => {
+    expect(resolveHints({})).toEqual(new Map())
     expect(resolveHints({ hints: { "/review": " [a|b] ", rename: "", bad: 3, nil: null } }))
-      .toEqual(new Map([["automation", "[create|list|update|pause|resume|delete]"], ["btw", "[question]"], ["rename", ""], ["review", "[a|b]"]]))
-    for (const hints of ["x", ["a"], null, 1]) expect(resolveHints({ hints }).size).toBe(3)
+      .toEqual(new Map([["rename", ""], ["review", "[a|b]"]]))
+    for (const hints of ["x", ["a"], null, 1]) expect(resolveHints({ hints }).size).toBe(0)
   })
 })
 

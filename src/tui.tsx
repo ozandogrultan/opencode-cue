@@ -19,7 +19,7 @@ export default Plugin.define({
     const parsed = new Map<string, Item[]>()
     let overlay: HintOverlay | undefined
     let disposed = false
-    let files = { directory: "", read: 0, sources: { hints: new Map(), bodies: new Map(), readmes: [] } as Sources }
+    let files = { directory: "", read: 0, loading: false, sources: { hints: new Map(), bodies: new Map(), readmes: [] } as Sources }
     const documented = new WeakMap<Sources, Map<string, { own: Entry[]; plugins: Entry[]; hint: Item[] | undefined }>>()
 
     const composer = () => {
@@ -35,13 +35,15 @@ export default Plugin.define({
 
     const sources = () => {
       const { directory } = location()
-      if (files.directory !== directory || Date.now() - files.read > REFRESH_MS) {
-        const next = { directory, read: Date.now(), sources: files.directory === directory ? files.sources : { hints: new Map(), bodies: new Map(), readmes: [] } }
+      if (files.directory !== directory || (!files.loading && Date.now() - files.read > REFRESH_MS)) {
+        const next = { directory, read: Date.now(), loading: true, sources: files.directory === directory ? files.sources : { hints: new Map(), bodies: new Map(), readmes: [] } }
         files = next
         void readSources(directory).then((loaded) => {
           next.sources = loaded
           if (!disposed) ctx.renderer.requestRender()
-        }).catch(() => {})
+        }).catch(() => {}).finally(() => {
+          next.loading = false
+        })
       }
       return files.sources
     }

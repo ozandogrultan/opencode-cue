@@ -11,7 +11,7 @@ behavior.
 - `src/tui.tsx` — plugin entrypoint: composer tracking, hint and description sources, keymap layer.
 - `src/overlay.ts` — paints the inline hint and the list into the OpenTUI buffer; selection and insertion.
 - `src/hint.ts` — hint parser and completion.
-- `src/hints.ts` — built-in defaults and the `hints` option.
+- `src/hints.ts` — the `hints` option.
 - `src/docs.ts` — reads option descriptions and hints from Markdown.
 - `src/files.ts` — reads command, skill and configured-plugin documentation.
 - `test/` — Bun unit, renderer, installer and release tests.
