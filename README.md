@@ -61,7 +61,7 @@ The first source that applies wins:
 Option descriptions come from, in order:
 
 1. The plugin command's `slashOptions` field.
-2. For Markdown commands and skills, list items and table rows in their own file.
+2. For Markdown commands and skills, list items and table rows in their own file; project files win over global ones, commands over skills.
 3. List items and table rows in configured plugins' READMEs.
 
 ## For command and plugin authors
@@ -80,6 +80,13 @@ argument-hint: "[fast|full] [path]"
 
 In brackets, `a|b` is a choice and a single word is free text.
 
+OpenCode does not run skills as slash commands. Unless a command has the same
+name, a skill's hint shows when you type `/name `, but submitting it sends
+ordinary text. Use `@` or `/skills` to attach a skill.
+
+**Plugin commands:** put the choices in the command's description, such as
+`Check files [fast|full]`, and explain each one in the README.
+
 **Plugin READMEs:** write list items or table rows that start with the full form
 in backticks, followed by `—`, ` - ` or `:` and a sentence:
 
@@ -88,7 +95,8 @@ in backticks, followed by `—`, ` - ` or `:` and a sentence:
 ```
 
 **`slashOptions`:** an optional extra field on a keymap command, keyed by the
-option path. The host type does not declare it, so spread it in:
+option path. It describes options but does not create the list. The host type
+does not declare it, so spread it in:
 
 ```ts
 {
