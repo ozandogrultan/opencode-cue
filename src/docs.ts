@@ -103,20 +103,25 @@ const same = (a: string[], b: string[]) => a.length === b.length && a.every((tok
 
 /**
  * The description of the option at `path`, whose literal sub-options are `children`.
- * With `unique`, conflicting descriptions yield nothing.
+ * Earlier documents win, but an exact match in any of them beats a looser one.
+ * With `unique`, conflicting descriptions within a document yield nothing.
  */
-export function lookup(entries: Entry[], path: string[], children: string[], unique: boolean): string | undefined {
-  const matching = (test: (candidate: string[]) => boolean) => entries.filter(({ paths }) => paths.some(test))
-  let found = matching((candidate) => same(candidate, path))
-  // Followed only by argument values: `add <word>`, `model openai/gpt`.
-  if (!found.length) found = matching((candidate) =>
-    candidate.length > path.length && same(candidate.slice(0, path.length), path) && !candidate.slice(path.length).some((token) => children.includes(token)))
-  // One item listing every sub-option describes their parent: `private on` / `private off`.
-  if (!found.length && children.length) {
-    found = entries.filter(({ paths }) => children.every((child) => paths.some((candidate) => same(candidate, [...path, child]))))
+export function lookup(documents: Entry[][], path: string[], children: string[], unique: boolean): string | undefined {
+  const matches: ((entry: Entry) => boolean)[] = [
+    ({ paths }) => paths.some((candidate) => same(candidate, path)),
+    // Followed only by argument values: `add <word>`, `model openai/gpt`.
+    ({ paths }) => paths.some((candidate) =>
+      candidate.length > path.length && same(candidate.slice(0, path.length), path) && !candidate.slice(path.length).some((token) => children.includes(token))),
+    // One item listing every sub-option describes their parent: `private on` / `private off`.
+    ({ paths }) => children.length > 0 && children.every((child) => paths.some((candidate) => same(candidate, [...path, child]))),
+  ]
+  for (const match of matches) {
+    for (const entries of documents) {
+      const found = entries.filter(match)
+      if (!found.length) continue
+      return unique && new Set(found.map(({ text }) => text)).size > 1 ? undefined : found[0].text
+    }
   }
-  if (unique && new Set(found.map(({ text }) => text)).size > 1) return
-  return found[0]?.text
 }
 
 type Node = { words: Map<string, Node>; free?: string }

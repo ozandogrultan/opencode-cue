@@ -20,7 +20,7 @@ export default Plugin.define({
     let overlay: HintOverlay | undefined
     let disposed = false
     let files = { directory: "", read: 0, loading: false, sources: { hints: new Map(), bodies: new Map(), readmes: [] } as Sources }
-    const documented = new WeakMap<Sources, Map<string, { own: Entry[]; plugins: Entry[]; hint: Item[] | undefined }>>()
+    const documented = new WeakMap<Sources, Map<string, { own: Entry[][]; plugins: Entry[]; hint: Item[] | undefined }>>()
 
     const composer = () => {
       const route = ctx.ui.router.current()
@@ -58,7 +58,7 @@ export default Plugin.define({
       let found = cache.get(name)
       if (!found) {
         const plugins = loaded.readmes.flatMap((text) => parseDocs(text, name, false))
-        const own = (loaded.bodies.get(name) ?? []).flatMap((text) => parseDocs(text, name, true))
+        const own = (loaded.bodies.get(name) ?? []).map((text) => parseDocs(text, name, true))
         cache.set(name, (found = { own, plugins, hint: hintFromDocs(plugins) }))
       }
       return found
@@ -87,7 +87,7 @@ export default Plugin.define({
       if (typeof declared === "string") return declared
       const { own, plugins } = docs(command?.slash?.name ?? name)
       // A keymap command's documentation is its plugin's, never a same-named Markdown file.
-      return (command ? undefined : lookup(own, full, children, true)) ?? lookup(plugins, full, children, false)
+      return (command ? undefined : lookup(own, full, children, true)) ?? lookup([plugins], full, children, false)
     }
 
     const sync = async () => {

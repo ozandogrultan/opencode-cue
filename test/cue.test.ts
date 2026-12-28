@@ -58,7 +58,7 @@ describe("hints option", () => {
 
 describe("docs", () => {
   const entries = parseDocs(README, "demo", false)
-  const find = (path: string, children: string[] = []) => lookup(entries, path.split(" "), children, false)
+  const find = (path: string, children: string[] = []) => lookup([entries], path.split(" "), children, false)
 
   test("reads list items by exact path, then argument values, then a parent listing", () => {
     expect(find("model", ["clear"])).toBe("set a persisted override")
@@ -74,9 +74,17 @@ describe("docs", () => {
   test("reads table rows and bare names, and gives up on conflicts", () => {
     const table = "| Command | Use |\n|---|---|\n| `shape [feature]` | [Plan it](a.md) ([native](b.md)) |\n| `audit` | Check |"
     const own = parseDocs(table, "demo", true)
-    expect(lookup(own, ["shape"], [], true)).toBe("Plan it")
+    expect(lookup([own], ["shape"], [], true)).toBe("Plan it")
     expect(parseDocs(table, "demo", false)).toEqual([])
-    expect(lookup(parseDocs("- `log`: one\n- `log`: two", "demo", true), ["log"], [], true)).toBeUndefined()
+    expect(lookup([parseDocs("- `log`: one\n- `log`: two", "demo", true)], ["log"], [], true)).toBeUndefined()
+  })
+
+  test("prefers earlier documents, and exact matches in any of them", () => {
+    const find = (path: string, ...texts: string[]) => lookup(texts.map((text) => parseDocs(text, "demo", true)), [path], [], true)
+    expect(find("log", "- `log`: first", "- `log`: second")).toBe("first")
+    expect(find("log", "- `other`: first", "- `log`: second")).toBe("second")
+    expect(find("log", "- `log`: one\n- `log`: two", "- `log`: second")).toBeUndefined()
+    expect(find("model", "- `model <value>`: loose", "- `model`: exact")).toBe("exact")
   })
 
   test("builds a hint from documented forms, without aliases", () => {
@@ -147,6 +155,25 @@ describe("hints", () => {
     expect(sources.hints).toEqual(new Map([["a", "[project]"], ["b", "[b]"], ["team/c", "[c]"]]))
     expect(sources.bodies.get("a")).toEqual([file("[project]"), file("[global]"), file("[skill]")])
     expect(sources.readmes).toEqual(["new readme", "local readme"])
+  })
+
+  test("project descriptions win over global ones, and commands over the skills they inherit from", async () => {
+    const root = await mkdtemp(join(tmpdir(), "slash-hints-"))
+    cleanups.push(() => rm(root, { recursive: true }))
+    const file = (source: string, ...options: string[]) => `---\nargument-hint: "[a|b]"\n---\n${options.map((option) => `- \`${option}\` — ${source}`).join("\n")}\n`
+    await put(join(root, "global/commands/ship.md"), file("global", "a", "b"))
+    await put(join(root, "project/.opencode/commands/ship.md"), file("project", "a"))
+    await put(join(root, "global/skills/audit/SKILL.md"), file("global", "a", "b"))
+    await put(join(root, "project/.opencode/skills/audit/SKILL.md"), file("project", "a"))
+    await put(join(root, "global/skills/shape/SKILL.md"), file("skill", "a", "b"))
+    await put(join(root, "global/commands/shape.md"), "Load the skill.\n\n- `a` — command\n")
+    const sources = await readSources(join(root, "project"), { global: join(root, "global"), cache: join(root, "cache") })
+    const describe = (name: string) => ["a", "b"].map((option) =>
+      lookup(sources.bodies.get(name)!.map((text) => parseDocs(text, name, true)), [option], [], true))
+    expect(describe("ship")).toEqual(["project", "global"])
+    expect(describe("audit")).toEqual(["project", "global"])
+    expect(sources.hints.get("shape")).toBe("[a|b]")
+    expect(describe("shape")).toEqual(["command", "skill"])
   })
 
   test("follows symlinked skills, appends the jsonc overlay, and tolerates a bare machine", async () => {
